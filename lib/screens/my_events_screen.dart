@@ -26,7 +26,7 @@ class MyEventsScreen extends StatelessWidget {
               onPressed: onOpenBuilder,
               style: FilledButton.styleFrom(backgroundColor: AevumTheme.roseGold),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('New'),
+              label: const Text('New Quote'),
             ),
           ],
         ),
@@ -36,7 +36,7 @@ class MyEventsScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 48),
             child: Center(
               child: Text(
-                'No custom event packages yet.\nTap "New" to create one and upload your inspiration board.',
+                'No quotation requests yet.\nTap "New Quote" to send your requirements.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AevumTheme.umber),
               ),
@@ -44,32 +44,57 @@ class MyEventsScreen extends StatelessWidget {
           )
         else
           ...requests.map(
-            (r) => Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AevumTheme.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AevumTheme.borderWarm),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${r.eventType} · ${r.eventDate} · ${r.status.toUpperCase()}',
-                      style: const TextStyle(fontSize: 11, color: AevumTheme.roseGold, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  Text(r.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  Text('${r.location} · ${r.guestCount} guests · Budget ${formatINRCompact(r.totalBudget)}',
-                      style: const TextStyle(fontSize: 13, color: AevumTheme.umber)),
-                  const SizedBox(height: 8),
-                  Text('Services: ${r.services.join(', ')}',
-                      style: const TextStyle(fontSize: 12, color: AevumTheme.umber)),
-                  Text('${r.designReferences.length} original design reference(s) attached',
-                      style: const TextStyle(fontSize: 12, color: AevumTheme.umberLight)),
-                ],
-              ),
-            ),
+            (r) {
+              final recipientText = r.targetVendorName != null
+                  ? r.targetVendorName!
+                  : 'Matching ${r.services.join(', ')} vendors';
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AevumTheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AevumTheme.borderWarm),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${r.eventType} · ${r.eventDate} · ${r.status.toUpperCase()}',
+                        style: const TextStyle(
+                            fontSize: 11,
+                            color: AevumTheme.roseGold,
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(r.title,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text('${r.location} · ${r.guestCount} guests · ${formatINRCompact(r.totalBudget)}',
+                        style: const TextStyle(fontSize: 13, color: AevumTheme.umber)),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AevumTheme.ivory,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AevumTheme.borderWarm),
+                      ),
+                      child: Text(
+                        'Sent to: $recipientText'
+                        '${r.sharedWithPlanner ? ' + AEVUM Planner' : ''}'
+                        ' (Admin visible)',
+                        style: const TextStyle(fontSize: 12, color: AevumTheme.espresso),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${r.designReferences.length} original design photo(s) attached',
+                      style: const TextStyle(fontSize: 12, color: AevumTheme.umberLight),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
       ],
     );

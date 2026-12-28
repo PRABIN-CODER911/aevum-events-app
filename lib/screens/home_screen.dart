@@ -7,10 +7,10 @@ class HomeScreen extends StatelessWidget {
   final List<PromotionOffer> offers;
   final Set<String> favorites;
   final ValueChanged<String> onToggleFavorite;
+  final ValueChanged<Vendor> onSelectVendor;
   final VoidCallback onOpenBuilder;
   final VoidCallback onOpenExplore;
   final ValueChanged<String> onSelectCategory;
-  final VoidCallback onTalkToPlanner;
 
   const HomeScreen({
     super.key,
@@ -18,19 +18,22 @@ class HomeScreen extends StatelessWidget {
     required this.offers,
     required this.favorites,
     required this.onToggleFavorite,
+    required this.onSelectVendor,
     required this.onOpenBuilder,
     required this.onOpenExplore,
     required this.onSelectCategory,
-    required this.onTalkToPlanner,
   });
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final approvedVendors =
+        vendors.where((v) => v.approvalStatus == 'approved').toList();
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
-        // Luxury Editorial Hero Card
+        // Simplified Hero Card
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
@@ -50,56 +53,40 @@ class HomeScreen extends StatelessWidget {
                   color: AevumTheme.roseGold,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
-                'Bring your own vision.\nBuild the event around it.',
-                style: textTheme.displayLarge?.copyWith(fontSize: 32),
+                'Plan your event\nyour way.',
+                style: textTheme.displayLarge?.copyWith(fontSize: 34),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               const Text(
-                'Upload your own design references, combine verified vendors, and compare itemized quotations from ₹5 K to ₹5 Cr+.',
+                'Upload your design inspiration and request quotes from ₹5 K to ₹5 Cr+.',
                 style: TextStyle(
                   fontSize: 14,
-                  height: 1.5,
+                  height: 1.45,
                   color: AevumTheme.umber,
                 ),
               ),
               const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: onOpenBuilder,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AevumTheme.roseGold,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                    label: const Text('Build Your Package'),
-                  ),
-                  OutlinedButton(
-                    onPressed: onTalkToPlanner,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AevumTheme.espresso,
-                      side: const BorderSide(color: AevumTheme.borderWarm),
-                      backgroundColor: AevumTheme.surface,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: const Text('Talk to a Planner'),
-                  ),
-                ],
+              FilledButton.icon(
+                onPressed: onOpenBuilder,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AevumTheme.roseGold,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                label: const Text('Build Custom Package'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
-        // Quick Search Entry
-        GestureDetector(
+        // Quick Search Bar
+        InkWell(
           onTap: onOpenExplore,
+          borderRadius: BorderRadius.circular(12),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
@@ -112,21 +99,21 @@ class HomeScreen extends StatelessWidget {
                 Icon(Icons.search, color: AevumTheme.umberLight, size: 20),
                 SizedBox(width: 10),
                 Text(
-                  'Search vendors, themes, or cities...',
+                  'Search vendors or cities...',
                   style: TextStyle(fontSize: 14, color: AevumTheme.umberLight),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
-        // Categories Strip
+        // Quick Top Categories
         SizedBox(
-          height: 40,
+          height: 38,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: kAllCategories.length,
+            itemCount: 6,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, idx) {
               final cat = kAllCategories[idx];
@@ -139,35 +126,36 @@ class HomeScreen extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
 
-        // Featured Vendors
+        // Featured Vendors (tappable)
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Featured Vendors', style: textTheme.headlineMedium?.copyWith(fontSize: 24)),
+            Text('Featured Vendors',
+                style: textTheme.headlineMedium?.copyWith(fontSize: 24)),
             TextButton(
               onPressed: onOpenExplore,
               child: const Text('See all', style: TextStyle(color: AevumTheme.roseGold)),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        ...vendors.take(3).map((v) => _VendorCard(
-              vendor: v,
-              isSaved: favorites.contains(v.id),
-              onToggleFavorite: () => onToggleFavorite(v.id),
-            )),
+        const SizedBox(height: 6),
+        ...approvedVendors.take(4).map(
+              (v) => _HomeVendorCard(
+                vendor: v,
+                isSaved: favorites.contains(v.id),
+                onTap: () => onSelectVendor(v),
+                onToggleFavorite: () => onToggleFavorite(v.id),
+              ),
+            ),
 
-        const SizedBox(height: 24),
-        Text('Active Offers & Terms', style: textTheme.headlineMedium?.copyWith(fontSize: 24)),
-        const SizedBox(height: 10),
-        ...offers.map(
-          (offer) => Container(
-            margin: const EdgeInsets.only(bottom: 10),
+        if (offers.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AevumTheme.surface,
+              color: AevumTheme.roseBlush,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AevumTheme.borderWarm),
             ),
@@ -175,40 +163,43 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${offer.code}  ·  Valid until ${offer.validUntil}',
+                  'OFFER · ${offers.first.code}',
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
                     color: AevumTheme.roseGold,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  offer.title,
+                  offers.first.title,
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  offer.terms,
+                  offers.first.terms,
                   style: const TextStyle(fontSize: 12, color: AevumTheme.umber),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ],
     );
   }
 }
 
-class _VendorCard extends StatelessWidget {
+class _HomeVendorCard extends StatelessWidget {
   final Vendor vendor;
   final bool isSaved;
+  final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
 
-  const _VendorCard({
+  const _HomeVendorCard({
     required this.vendor,
     required this.isSaved,
+    required this.onTap,
     required this.onToggleFavorite,
   });
 
@@ -216,57 +207,67 @@ class _VendorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AevumTheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AevumTheme.borderWarm),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${vendor.category.toUpperCase()}  ·  ${vendor.city}${vendor.verified ? '  ·  Verified' : ''}',
-                  style: const TextStyle(fontSize: 11, color: AevumTheme.umber),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${vendor.category} · ${vendor.city}${vendor.verified ? ' · Verified' : ''}',
+                        style: const TextStyle(fontSize: 12, color: AevumTheme.roseGold),
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onToggleFavorite,
+                      icon: Icon(
+                        isSaved ? Icons.favorite : Icons.favorite_border,
+                        color: isSaved ? AevumTheme.roseGold : AevumTheme.umber,
+                        size: 20,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              IconButton(
-                onPressed: onToggleFavorite,
-                icon: Icon(
-                  isSaved ? Icons.favorite : Icons.favorite_border,
-                  color: isSaved ? AevumTheme.roseGold : AevumTheme.umber,
-                  size: 20,
+                Text(
+                  vendor.businessName,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'From ${formatINR(vendor.startingPrice)}${vendor.category == 'Catering' ? ' / guest' : ''}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                    ),
+                    const Row(
+                      children: [
+                        Text('View details',
+                            style: TextStyle(fontSize: 12, color: AevumTheme.umber)),
+                        SizedBox(width: 2),
+                        Icon(Icons.chevron_right, size: 16, color: AevumTheme.umber),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          Text(
-            vendor.businessName,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            vendor.description,
-            style: const TextStyle(fontSize: 13, color: AevumTheme.umber, height: 1.4),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'From ${formatINR(vendor.startingPrice)}${vendor.category == 'Catering' ? ' / guest' : ''}',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-              ),
-              Text(
-                '${vendor.rating.toStringAsFixed(1)} rating (${vendor.reviewCount})',
-                style: const TextStyle(fontSize: 12, color: AevumTheme.umber),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

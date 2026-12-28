@@ -6,23 +6,27 @@ class FavoritesScreen extends StatelessWidget {
   final List<Vendor> vendors;
   final Set<String> favorites;
   final ValueChanged<String> onToggleFavorite;
+  final ValueChanged<Vendor> onSelectVendor;
 
   const FavoritesScreen({
     super.key,
     required this.vendors,
     required this.favorites,
     required this.onToggleFavorite,
+    required this.onSelectVendor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final saved = vendors.where((v) => favorites.contains(v.id)).toList();
+    final saved = vendors
+        .where((v) => v.approvalStatus == 'approved' && favorites.contains(v.id))
+        .toList();
     if (saved.isEmpty) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'No saved vendors yet. Tap the heart icon while exploring to shortlist studios here.',
+            'No saved vendors yet. Tap the heart icon on any vendor to save it here.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AevumTheme.umber),
           ),
@@ -35,14 +39,14 @@ class FavoritesScreen extends StatelessWidget {
           .map(
             (v) => Container(
               margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: AevumTheme.surface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AevumTheme.borderWarm),
               ),
               child: ListTile(
-                contentPadding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                onTap: () => onSelectVendor(v),
                 title: Text(v.businessName, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text('${v.category} · ${v.city} · From ${formatINR(v.startingPrice)}'),
                 trailing: IconButton(

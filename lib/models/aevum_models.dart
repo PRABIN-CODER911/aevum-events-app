@@ -88,6 +88,9 @@ class Vendor {
   final int reviewCount;
   final double startingPrice;
   final int feeRatePercent;
+  final String contactPhone;
+  final String contactEmail;
+  final String approvalStatus; // 'approved' | 'pending' | 'rejected'
   final List<String> unavailableDates;
 
   const Vendor({
@@ -102,8 +105,34 @@ class Vendor {
     required this.reviewCount,
     required this.startingPrice,
     required this.feeRatePercent,
+    this.contactPhone = '+91 90000 00000',
+    this.contactEmail = 'contact@aevumevents.sample',
+    this.approvalStatus = 'approved',
     this.unavailableDates = const [],
   });
+
+  Vendor copyWith({
+    bool? verified,
+    String? approvalStatus,
+  }) {
+    return Vendor(
+      id: id,
+      businessName: businessName,
+      category: category,
+      city: city,
+      location: location,
+      description: description,
+      verified: verified ?? this.verified,
+      rating: rating,
+      reviewCount: reviewCount,
+      startingPrice: startingPrice,
+      feeRatePercent: feeRatePercent,
+      contactPhone: contactPhone,
+      contactEmail: contactEmail,
+      approvalStatus: approvalStatus ?? this.approvalStatus,
+      unavailableDates: unavailableDates,
+    );
+  }
 }
 
 class DesignReferenceItem {
@@ -135,6 +164,9 @@ class CustomPackageDraft {
   final List<String> services;
   final String requirements;
   final List<DesignReferenceItem> designReferences;
+  final String? targetVendorId;
+  final String? targetVendorName;
+  final bool sharedWithPlanner;
   final String status;
 
   const CustomPackageDraft({
@@ -148,6 +180,9 @@ class CustomPackageDraft {
     required this.services,
     required this.requirements,
     required this.designReferences,
+    this.targetVendorId,
+    this.targetVendorName,
+    this.sharedWithPlanner = true,
     this.status = 'quoted',
   });
 }

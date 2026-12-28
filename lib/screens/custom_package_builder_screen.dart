@@ -6,8 +6,13 @@ import '../theme/aevum_theme.dart';
 
 class CustomPackageBuilderScreen extends StatefulWidget {
   final ValueChanged<CustomPackageDraft> onSubmit;
+  final Vendor? preselectedVendor;
 
-  const CustomPackageBuilderScreen({super.key, required this.onSubmit});
+  const CustomPackageBuilderScreen({
+    super.key,
+    required this.onSubmit,
+    this.preselectedVendor,
+  });
 
   @override
   State<CustomPackageBuilderScreen> createState() =>
@@ -18,7 +23,7 @@ class _CustomPackageBuilderScreenState
     extends State<CustomPackageBuilderScreen> {
   final _titleCtrl = TextEditingController();
   final _locationCtrl = TextEditingController();
-  final _guestsCtrl = TextEditingController(text: '250');
+  final _guestsCtrl = TextEditingController(text: '200');
   final _budgetCtrl = TextEditingController(text: '500000');
   final _requirementsCtrl = TextEditingController();
   final _refTitleCtrl = TextEditingController();
@@ -27,9 +32,21 @@ class _CustomPackageBuilderScreenState
   String _eventType = 'Wedding & Reception';
   String _refCategory = 'Decoration';
   bool _refMandatory = true;
-  final Set<String> _selectedServices = {'Decoration'};
+  bool _sharedWithPlanner = true;
+  late final Set<String> _selectedServices;
   final List<DesignReferenceItem> _references = [];
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedServices = {
+      widget.preselectedVendor?.category ?? 'Decoration',
+    };
+    if (widget.preselectedVendor != null) {
+      _titleCtrl.text = 'Quote for ${widget.preselectedVendor!.businessName}';
+    }
+  }
 
   @override
   void dispose() {
@@ -75,7 +92,8 @@ class _CustomPackageBuilderScreenState
       return;
     }
     if (budget < kBudgetMin) {
-      setState(() => _error = 'Budget must be at least ₹5,000 (amounts above ₹5 Cr are welcome).');
+      setState(() =>
+          _error = 'Budget must be at least ₹5,000 (amounts above ₹5 Cr are welcome).');
       return;
     }
     widget.onSubmit(
@@ -90,6 +108,9 @@ class _CustomPackageBuilderScreenState
         services: _selectedServices.toList(),
         requirements: _requirementsCtrl.text.trim(),
         designReferences: List.of(_references),
+        targetVendorId: widget.preselectedVendor?.id,
+        targetVendorName: widget.preselectedVendor?.businessName,
+        sharedWithPlanner: _sharedWithPlanner,
       ),
     );
     Navigator.of(context).pop();
@@ -98,11 +119,61 @@ class _CustomPackageBuilderScreenState
   @override
   Widget build(BuildContext context) {
     final parsedBudget = double.tryParse(_budgetCtrl.text.trim()) ?? 0;
+    final targetVendor = widget.preselectedVendor;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('CUSTOM PACKAGE')),
+      appBar: AppBar(
+        title: Text(
+          targetVendor != null ? 'REQUEST QUOTATION' : 'CUSTOM PACKAGE',
+          style: const TextStyle(
+              fontSize: 14, letterSpacing: 1.4, fontWeight: FontWeight.w600),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
         children: [
+          // Clear Quotation Recipient Card
+          Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AevumTheme.champagne,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AevumTheme.borderWarm),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Who receives this quotation?',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  targetVendor != null
+                      ? '• ${targetVendor.businessName} (selected vendor)\n'
+                          '• ${_sharedWithPlanner ? 'AEVUM Planner (to help compare quotes)\n' : ''}'
+                          '• AEVUM Admin (for booking oversight)'
+                      : '• Approved vendors matching your selected services\n'
+                          '• ${_sharedWithPlanner ? 'AEVUM Planner (to help coordinate)\n' : ''}'
+                          '• AEVUM Admin (for booking oversight)',
+                  style: const TextStyle(
+                      fontSize: 12, height: 1.45, color: AevumTheme.umber),
+                ),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  activeThumbColor: AevumTheme.roseGold,
+                  title: const Text('Also share with AEVUM Planner',
+                      style: TextStyle(fontSize: 13)),
+                  value: _sharedWithPlanner,
+                  onChanged: (v) => setState(() => _sharedWithPlanner = v),
+                ),
+              ],
+            ),
+          ),
+
           if (_error != null)
             Container(
               margin: const EdgeInsets.only(bottom: 12),
@@ -112,11 +183,13 @@ class _CustomPackageBuilderScreenState
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFE5B8B8)),
               ),
-              child: Text(_error!, style: const TextStyle(color: Color(0xFF8F2D2D), fontSize: 13)),
+              child: Text(_error!,
+                  style: const TextStyle(color: Color(0xFF8F2D2D), fontSize: 13)),
             ),
+
           TextField(
             controller: _titleCtrl,
-            decoration: const InputDecoration(labelText: 'Event Title'),
+            decoration: const InputDecoration(labelText: 'Event Title *'),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
@@ -134,7 +207,7 @@ class _CustomPackageBuilderScreenState
           const SizedBox(height: 12),
           TextField(
             controller: _locationCtrl,
-            decoration: const InputDecoration(labelText: 'Venue or Location'),
+            decoration: const InputDecoration(labelText: 'Venue or City *'),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -148,31 +221,42 @@ class _CustomPackageBuilderScreenState
             keyboardType: TextInputType.number,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: 'Overall Budget (₹5 K – ₹5 Cr+ · no upper cap)',
+              labelText: 'Budget (₹5 K – ₹5 Cr+ · uncapped)',
               helperText: parsedBudget > 0
                   ? '${formatINR(parsedBudget)} (${parsedBudget > kBudgetSliderMax ? '${formatINRCompact(parsedBudget)} · ₹5 Cr+' : formatINRCompact(parsedBudget)})'
                   : 'Enter any amount ≥ ₹5,000',
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [5000.0, 50000.0, 250000.0, 1000000.0, 10000000.0, 50000000.0]
+            children: [
+              5000.0,
+              50000.0,
+              250000.0,
+              1000000.0,
+              10000000.0,
+              50000000.0,
+            ]
                 .map((p) => ActionChip(
-                      label: Text(p == kBudgetSliderMax ? '₹5 Cr+' : formatINRCompact(p)),
+                      label: Text(
+                          p == kBudgetSliderMax ? '₹5 Cr+' : formatINRCompact(p)),
                       backgroundColor: AevumTheme.champagne,
-                      onPressed: () => setState(() => _budgetCtrl.text = p.toInt().toString()),
+                      onPressed: () =>
+                          setState(() => _budgetCtrl.text = p.toInt().toString()),
                     ))
                 .toList(),
           ),
           const SizedBox(height: 20),
-          const Text('Design Inspiration Board (originals kept intact)',
+
+          const Text('Design Photos (optional · originals kept intact)',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           TextField(
             controller: _refTitleCtrl,
-            decoration: const InputDecoration(labelText: 'Reference Title (optional)'),
+            decoration:
+                const InputDecoration(labelText: 'Photo label (optional)'),
           ),
           const SizedBox(height: 8),
           Row(
@@ -180,16 +264,17 @@ class _CustomPackageBuilderScreenState
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _refCategory,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: const InputDecoration(labelText: 'Section'),
                   items: kDesignCategories
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
-                  onChanged: (v) => setState(() => _refCategory = v ?? _refCategory),
+                  onChanged: (v) =>
+                      setState(() => _refCategory = v ?? _refCategory),
                 ),
               ),
               const SizedBox(width: 8),
               FilterChip(
-                label: const Text('Mandatory'),
+                label: const Text('Must-have'),
                 selected: _refMandatory,
                 onSelected: (v) => setState(() => _refMandatory = v),
               ),
@@ -199,23 +284,29 @@ class _CustomPackageBuilderScreenState
           OutlinedButton.icon(
             onPressed: _pickDesignReference,
             icon: const Icon(Icons.upload_file),
-            label: const Text('Upload Design Reference Image'),
+            label: const Text('Upload Design Photo'),
           ),
           if (_references.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            ..._references.map((r) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.image_outlined, color: AevumTheme.roseGold),
-                  title: Text(r.title),
-                  subtitle: Text('${r.category} · ${r.mandatory ? 'Mandatory' : 'Optional'}'),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => setState(() => _references.remove(r)),
-                  ),
-                )),
+            const SizedBox(height: 8),
+            ..._references.map(
+              (r) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading:
+                    const Icon(Icons.image_outlined, color: AevumTheme.roseGold),
+                title: Text(r.title),
+                subtitle: Text(
+                    '${r.category} · ${r.mandatory ? 'Must-have' : 'Inspiration'}'),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => setState(() => _references.remove(r)),
+                ),
+              ),
+            ),
           ],
           const SizedBox(height: 20),
-          const Text('Combine Services', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+
+          const Text('Services Needed',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -241,8 +332,8 @@ class _CustomPackageBuilderScreenState
             controller: _requirementsCtrl,
             maxLines: 3,
             decoration: const InputDecoration(
-              labelText: 'Custom Requirements Brief',
-              hintText: 'Describe colours, mandap/stage ideas, cold fireworks subject to venue permit, catering count...',
+              labelText: 'Notes / Special Requests',
+              hintText: 'Colours, stage ideas, timing, catering needs...',
             ),
           ),
           const SizedBox(height: 24),
@@ -251,9 +342,10 @@ class _CustomPackageBuilderScreenState
             style: FilledButton.styleFrom(
               backgroundColor: AevumTheme.roseGold,
               minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
-            child: const Text('Submit Custom Quotation Request'),
+            child: const Text('Send Quotation Request'),
           ),
         ],
       ),
