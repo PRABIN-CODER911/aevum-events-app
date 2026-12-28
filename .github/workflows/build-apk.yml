@@ -50,20 +50,69 @@ jobs:
 
       - name: Apply custom AEVUM logo if uploaded
         run: |
-          if [ -f "assets/images/aevum_logo.png" ]; then
+          if [ -f "assets/images/aevum_logo.png" ] && [ -d "android/app/src/main/res" ]; then
             if ! grep -q "assets/images/aevum_logo.png" pubspec.yaml; then
               printf '\n  assets:\n    - assets/images/aevum_logo.png\n' >> pubspec.yaml
             fi
-            cat << 'EOF' > flutter_launcher_icons.yaml
-          flutter_launcher_icons:
-            android: true
-            ios: false
-            image_path: "assets/images/aevum_logo.png"
-            adaptive_icon_background: "#F9E9D5"
-            adaptive_icon_foreground: "assets/images/aevum_logo.png"
-          EOF
-            flutter pub add --dev flutter_launcher_icons
-            dart run flutter_launcher_icons -f flutter_launcher_icons.yaml
+            python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow
+            python3 - << 'PYEOF'
+          import os
+          from PIL import Image
+
+          src = Image.open("assets/images/aevum_logo.png").convert("RGBA")
+          res_dir = "android/app/src/main/res"
+          bg_color = (0xF9, 0xE9, 0xD5, 255)
+
+          for folder, size in [
+              ("mipmap-mdpi", 48),
+              ("mipmap-hdpi", 72),
+              ("mipmap-xhdpi", 96),
+              ("mipmap-xxhdpi", 144),
+              ("mipmap-xxxhdpi", 192),
+          ]:
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              icon = src.resize((size, size), Image.Resampling.LANCZOS)
+              icon.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+
+          for folder, size in [
+              ("mipmap-mdpi", 108),
+              ("mipmap-hdpi", 162),
+              ("mipmap-xhdpi", 216),
+              ("mipmap-xxhdpi", 324),
+              ("mipmap-xxxhdpi", 432),
+          ]:
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              canvas = Image.new("RGBA", (size, size), bg_color)
+              inner = int(size * 0.76)
+              resized = src.resize((inner, inner), Image.Resampling.LANCZOS)
+              offset = (size - inner) // 2
+              canvas.paste(resized, (offset, offset), resized)
+              canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+
+          values_dir = os.path.join(res_dir, "values")
+          os.makedirs(values_dir, exist_ok=True)
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<resources>\n'
+                  '    <color name="ic_launcher_background">#F9E9D5</color>\n'
+                  '</resources>\n'
+              )
+
+          anydpi_dir = os.path.join(res_dir, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          with open(os.path.join(anydpi_dir, "ic_launcher.xml"), "w") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                  '    <background android:drawable="@color/ic_launcher_background"/>\n'
+                  '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+                  '</adaptive-icon>\n'
+              )
+          print("Generated Android launcher and adaptive icons successfully.")
+          PYEOF
           fi
 
       - name: Run Flutter analyzer
