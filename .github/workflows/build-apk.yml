@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -32,6 +32,7 @@ jobs:
         run: |
           if [ ! -d "android" ]; then
             flutter create . --org com.aevum.events --project-name aevum_events --platforms=android
+            rm -f test/widget_test.dart
           fi
 
       - name: Configure app display name and internet permission
