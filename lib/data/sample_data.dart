@@ -3,6 +3,21 @@ import '../models/aevum_models.dart';
 // Clearly labelled sample data for development preview only.
 const List<Vendor> kSampleVendors = [
   Vendor(
+    id: 'v-sri-ganesh-hotel',
+    businessName: 'Sri Ganesh Hotel',
+    category: 'Sweets & Desserts',
+    city: 'Hyderabad',
+    location: 'Banjara Hills, Hyderabad',
+    description:
+        'Signature heritage sweets, artisanal desserts, and grand floral stage hospitality for luxury celebrations.',
+    verified: true,
+    rating: 4.8,
+    reviewCount: 1200,
+    startingPrice: 45000,
+    feeRatePercent: 5,
+    unavailableDates: ['2027-02-14'],
+  ),
+  Vendor(
     id: 'v-atelier-verve',
     businessName: 'Atelier Verve Decor',
     category: 'Decoration',

@@ -24,4 +24,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/muvea_logo.png
     - assets/images/aevum_logo.png
+    - assets/images/muvea_hero_arch.jpg
+    - assets/images/muvea_featured_ganesh.jpg
+    - assets/images/muvea_banner_drapery.jpg

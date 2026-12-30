@@ -61,8 +61,9 @@ jobs:
 
           src = Image.open("assets/images/aevum_logo.png").convert("RGBA")
           res_dir = "android/app/src/main/res"
-          bg_color = (0xF9, 0xE9, 0xD5, 255)
+          bg_color = (0xF9, 0xE9, 0xD5, 255)  # Warm cream matching logo background
 
+          # Legacy launcher icons (full square)
           for folder, size in [
               ("mipmap-mdpi", 48),
               ("mipmap-hdpi", 72),
@@ -75,6 +76,7 @@ jobs:
               icon = src.resize((size, size), Image.Resampling.LANCZOS)
               icon.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
 
+          # Adaptive icon foreground (76% safe zone so circular crop never trims artwork)
           for folder, size in [
               ("mipmap-mdpi", 108),
               ("mipmap-hdpi", 162),

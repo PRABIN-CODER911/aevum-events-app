@@ -8,12 +8,16 @@ import 'screens/explore_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/my_events_screen.dart';
+import 'screens/partner_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/quick_booking_screen.dart';
 import 'screens/role_dashboards.dart';
 import 'screens/settings_screen.dart';
+import 'screens/tickets_screen.dart';
 import 'screens/vendor_detail_screen.dart';
-import 'theme/aevum_theme.dart';
+import 'theme/muvea_theme.dart';
 import 'widgets/aevum_logo.dart';
+import 'widgets/muvea_living_canvas.dart';
 
 const String _supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: '');
 const String _supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
@@ -39,9 +43,9 @@ class AevumApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'AEVUM Events',
+      title: 'MUVEA Events',
       debugShowCheckedModeBanner: false,
-      theme: AevumTheme.light,
+      theme: MuveaTheme.light,
       home: const AevumShell(),
     );
   }
@@ -56,10 +60,16 @@ class AevumShell extends StatefulWidget {
 
 class _AevumShellState extends State<AevumShell> {
   UserRole _role = UserRole.customer;
-  int _tabIndex = 0;
+  int _tabIndex = 0; // 0=Home, 1=Explore, 2=Create(action), 3=My Events, 4=Profile
+  double _scrollOffset = 0;
   String _exploreCategory = 'All';
+
   final List<Vendor> _vendors = List.of(kSampleVendors);
   final Set<String> _favorites = {'v-atelier-verve'};
+  final List<QuickBookingRecord> _quickBookings = [];
+  final List<PartnerEventDraft> _partnerEvents = [];
+  final List<DigitalTicketPass> _tickets = [];
+
   final List<CustomPackageDraft> _requests = [
     const CustomPackageDraft(
       id: 'req-royal-bday',
@@ -90,7 +100,7 @@ class _AevumShellState extends State<AevumShell> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(text),
-        backgroundColor: AevumTheme.espresso,
+        backgroundColor: MuveaTheme.productionBlack,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -104,12 +114,89 @@ class _AevumShellState extends State<AevumShell> {
           onSubmit: (draft) {
             setState(() {
               _requests.insert(0, draft);
-              _tabIndex = 2;
+              _tabIndex = 3;
             });
             final toText = draft.targetVendorName ??
                 'matching ${draft.services.join(', ')} vendors';
             _showMessage('Quotation sent to $toText.');
           },
+        ),
+      ),
+    );
+  }
+
+  void _openQuickBooking() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => QuickBookingScreen(
+          history: _quickBookings,
+          onBooked: (record) {
+            setState(() => _quickBookings.insert(0, record));
+            _showMessage(
+              'Quick Booking ${record.id} submitted (${record.tierLabel}). Vendor assignment pending.',
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openPartnerVersion() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PartnerScreen(
+          events: _partnerEvents,
+          onCreateEvent: (draft) {
+            setState(() => _partnerEvents.insert(0, draft));
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openTickets() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (routeContext) => StatefulBuilder(
+          builder: (_, setRouteState) => TicketsScreen(
+            tickets: _tickets,
+            onBuyTicket: (ticket) {
+              setState(() => _tickets.insert(0, ticket));
+              setRouteState(() {});
+            },
+            onValidateCode: (code) {
+              final idx = _tickets.indexWhere((t) => t.code.toUpperCase() == code);
+              if (idx == -1) {
+                return 'Rejected: Pass code $code was not found.';
+              }
+              final existing = _tickets[idx];
+              if (existing.checkedIn) {
+                return 'Blocked (Duplicate): Already checked in at ${existing.checkedInAt ?? 'earlier'}.';
+              }
+              final ts = TimeOfDay.now().format(context);
+              setState(() {
+                _tickets[idx] = existing.copyWith(checkedIn: true, checkedInAt: ts);
+              });
+              setRouteState(() {});
+              return 'Accepted: ${existing.eventTitle} ($code) checked in at $ts.';
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openFavorites() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('FAVORITES')),
+          body: FavoritesScreen(
+            vendors: _vendors,
+            favorites: _favorites,
+            onToggleFavorite: _toggleFavorite,
+            onSelectVendor: _openVendorDetail,
+          ),
         ),
       ),
     );
@@ -210,96 +297,224 @@ class _AevumShellState extends State<AevumShell> {
       );
     }
 
-    final screens = [
-      HomeScreen(
-        vendors: _vendors,
-        offers: kSampleOffers,
-        favorites: _favorites,
-        onToggleFavorite: _toggleFavorite,
-        onSelectVendor: _openVendorDetail,
-        onOpenBuilder: () => _openBuilder(),
-        onOpenExplore: () => setState(() {
-          _exploreCategory = 'All';
-          _tabIndex = 1;
-        }),
-        onSelectCategory: (cat) => setState(() {
-          _exploreCategory = cat;
-          _tabIndex = 1;
-        }),
-      ),
-      ExploreScreen(
-        vendors: _vendors,
-        favorites: _favorites,
-        initialCategory: _exploreCategory,
-        onToggleFavorite: _toggleFavorite,
-        onSelectVendor: _openVendorDetail,
-      ),
-      MyEventsScreen(
-        requests: _requests,
-        onOpenBuilder: () => _openBuilder(),
-      ),
-      FavoritesScreen(
-        vendors: _vendors,
-        favorites: _favorites,
-        onToggleFavorite: _toggleFavorite,
-        onSelectVendor: _openVendorDetail,
-      ),
-      ProfileScreen(
-        eventCount: _requests.length,
-        savedCount: _favorites.length,
-        onOpenSettings: _openSettings,
-        onOpenEvents: () => setState(() => _tabIndex = 2),
-        onOpenSaved: () => setState(() => _tabIndex = 3),
-      ),
-    ];
+    final Widget activeBody;
+    switch (_tabIndex) {
+      case 1:
+        activeBody = ExploreScreen(
+          vendors: _vendors,
+          favorites: _favorites,
+          initialCategory: _exploreCategory,
+          onToggleFavorite: _toggleFavorite,
+          onSelectVendor: _openVendorDetail,
+        );
+        break;
+      case 3:
+        activeBody = MyEventsScreen(
+          requests: _requests,
+          onOpenBuilder: () => _openBuilder(),
+        );
+        break;
+      case 4:
+        activeBody = ProfileScreen(
+          eventCount: _requests.length + _quickBookings.length,
+          savedCount: _favorites.length,
+          onOpenSettings: _openSettings,
+          onOpenEvents: () => setState(() => _tabIndex = 3),
+          onOpenSaved: _openFavorites,
+        );
+        break;
+      default:
+        activeBody = HomeScreen(
+          vendors: _vendors,
+          offers: kSampleOffers,
+          favorites: _favorites,
+          onToggleFavorite: _toggleFavorite,
+          onSelectVendor: _openVendorDetail,
+          onOpenBuilder: () => _openBuilder(),
+          onOpenExplore: () => setState(() {
+            _exploreCategory = 'All';
+            _tabIndex = 1;
+          }),
+          onSelectCategory: (cat) => setState(() {
+            _exploreCategory = cat;
+            _tabIndex = 1;
+          }),
+          onOpenQuickBooking: _openQuickBooking,
+          onOpenPartner: _openPartnerVersion,
+          onOpenTickets: _openTickets,
+          onOpenProfile: () => setState(() => _tabIndex = 4),
+          onScrollChanged: (px) {
+            if ((px - _scrollOffset).abs() > 3) {
+              setState(() => _scrollOffset = px);
+            }
+          },
+        );
+    }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
+      appBar: _tabIndex == 0
+          ? null
+          : AppBar(
+              title: const Row(
+                children: [
+                  AevumLogo(size: 30),
+                  SizedBox(width: 10),
+                  Text('MUVEA'),
+                ],
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'MUVEA Tickets',
+                  onPressed: _openTickets,
+                  icon: const Icon(Icons.confirmation_num_outlined,
+                      color: MuveaTheme.deepBurgundy),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IconButton(
+                    tooltip: 'Settings',
+                    onPressed: _openSettings,
+                    icon: const Icon(Icons.settings_outlined,
+                        color: MuveaTheme.productionBlack),
+                  ),
+                ),
+              ],
+            ),
+      body: MuveaLivingCanvas(
+        scrollOffset: _scrollOffset,
+        child: activeBody,
+      ),
+      extendBody: true,
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: SizedBox(
+          height: 76,
+          child: Stack(
+            alignment: Alignment.bottomCenter,
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                height: 62,
+                decoration: BoxDecoration(
+                  color: MuveaTheme.white.withValues(alpha: 0.96),
+                  borderRadius: BorderRadius.circular(34),
+                  border: Border.all(color: MuveaTheme.softBorder),
+                  boxShadow: [
+                    BoxShadow(
+                      color: MuveaTheme.deepBurgundy.withValues(alpha: 0.12),
+                      blurRadius: 22,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _NavTab(
+                      icon: _tabIndex == 0 ? Icons.home : Icons.home_outlined,
+                      label: 'Home',
+                      active: _tabIndex == 0,
+                      onTap: () => setState(() => _tabIndex = 0),
+                    ),
+                    _NavTab(
+                      icon: _tabIndex == 1 ? Icons.explore : Icons.explore_outlined,
+                      label: 'Explore',
+                      active: _tabIndex == 1,
+                      onTap: () => setState(() => _tabIndex = 1),
+                    ),
+                    const SizedBox(width: 54),
+                    _NavTab(
+                      icon: _tabIndex == 3 ? Icons.event_note : Icons.event_note_outlined,
+                      label: 'My Events',
+                      active: _tabIndex == 3,
+                      onTap: () => setState(() => _tabIndex = 3),
+                    ),
+                    _NavTab(
+                      icon: _tabIndex == 4 ? Icons.person : Icons.person_outline,
+                      label: 'Profile',
+                      active: _tabIndex == 4,
+                      onTap: () => setState(() => _tabIndex = 4),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: 0,
+                child: GestureDetector(
+                  onTap: () => _openBuilder(),
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: MuveaTheme.deepBurgundy,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: MuveaTheme.warmIvory, width: 3.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: MuveaTheme.deepBurgundy.withValues(alpha: 0.34),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.add, color: MuveaTheme.white, size: 28),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavTab extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _NavTab({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? MuveaTheme.deepBurgundy : const Color(0xFF5C4942);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AevumLogo(size: 30),
-            SizedBox(width: 10),
-            Text('AEVUM'),
+            Icon(icon, color: color, size: 21),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+            if (active)
+              Container(
+                margin: const EdgeInsets.only(top: 2),
+                width: 22,
+                height: 1.6,
+                decoration: BoxDecoration(
+                  color: MuveaTheme.deepBurgundy,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
           ],
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: TextButton(
-              onPressed: () => _openBuilder(),
-              style: TextButton.styleFrom(
-                backgroundColor: AevumTheme.espresso,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('New Quote', style: TextStyle(fontSize: 12)),
-            ),
-          ),
-        ],
-      ),
-      body: screens[_tabIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tabIndex,
-        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore),
-              label: 'Explore'),
-          NavigationDestination(
-              icon: Icon(Icons.event_note_outlined),
-              selectedIcon: Icon(Icons.event_note),
-              label: 'Events'),
-          NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              selectedIcon: Icon(Icons.favorite),
-              label: 'Saved'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
-        ],
       ),
     );
   }
