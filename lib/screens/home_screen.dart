@@ -608,7 +608,7 @@ class _ReferenceFeaturedCard extends StatelessWidget {
                               const Icon(Icons.star, size: 13, color: MuveaTheme.deepBurgundy),
                               const SizedBox(width: 3),
                               Text(
-                                '${vendor.rating.toFixed(1)} (1.2k reviews)',
+                                '${vendor.rating.toStringAsFixed(1)} (1.2k reviews)',
                                 style: const TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w500,
